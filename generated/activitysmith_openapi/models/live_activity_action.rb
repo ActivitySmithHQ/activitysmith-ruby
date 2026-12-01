@@ -21,8 +21,11 @@ module OpenapiClient
 
     attr_accessor :type
 
-    # Action URL. For open_url, use an HTTP or HTTPS URL or a shortcuts://run-shortcut?name=... URL that runs a specific iPhone Shortcut. For webhook, use an HTTPS URL called by the ActivitySmith backend.
+    # Action URL. For open_url, use an HTTP or HTTPS URL, a shortcuts://run-shortcut?name=... URL that runs a specific iPhone Shortcut, or an installed app's custom URL scheme, such as spotify:// or spotify:track:123. Custom app schemes need the target app installed and have no web fallback. Unsafe schemes and ActivitySmith's own scheme are blocked. For webhook, use an HTTPS URL called by the ActivitySmith backend.
     attr_accessor :url
+
+    # Ends the Live Activity after the button opens its URL. Used only when type=open_url. Defaults to false.
+    attr_accessor :dismiss_after_action
 
     # Webhook HTTP method. Used only when type=webhook.
     attr_accessor :method
@@ -58,6 +61,7 @@ module OpenapiClient
         :'title' => :'title',
         :'type' => :'type',
         :'url' => :'url',
+        :'dismiss_after_action' => :'dismiss_after_action',
         :'method' => :'method',
         :'body' => :'body'
       }
@@ -74,6 +78,7 @@ module OpenapiClient
         :'title' => :'String',
         :'type' => :'LiveActivityActionType',
         :'url' => :'String',
+        :'dismiss_after_action' => :'Boolean',
         :'method' => :'LiveActivityWebhookMethod',
         :'body' => :'Object'
       }
@@ -116,6 +121,10 @@ module OpenapiClient
         self.url = attributes[:'url']
       else
         self.url = nil
+      end
+
+      if attributes.key?(:'dismiss_after_action')
+        self.dismiss_after_action = attributes[:'dismiss_after_action']
       end
 
       if attributes.key?(:'method')
@@ -167,6 +176,7 @@ module OpenapiClient
           title == o.title &&
           type == o.type &&
           url == o.url &&
+          dismiss_after_action == o.dismiss_after_action &&
           method == o.method &&
           body == o.body
     end
@@ -180,7 +190,7 @@ module OpenapiClient
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [title, type, url, method, body].hash
+      [title, type, url, dismiss_after_action, method, body].hash
     end
 
     # Builds the object from hash

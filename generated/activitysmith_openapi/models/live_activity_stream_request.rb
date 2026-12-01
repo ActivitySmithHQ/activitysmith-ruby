@@ -23,7 +23,7 @@ module OpenapiClient
 
     attr_accessor :action
 
-    # Optional secondary action button. Supported for alert, progress, segmented_progress, and value Live Activities. Uses the same open_url, shortcuts://, and webhook shapes as action.
+    # Optional secondary action button. Supported for alert, progress, segmented_progress, and value Live Activities. Uses the same open_url and webhook shapes as action, including app URL schemes and dismiss_after_action.
     attr_accessor :secondary_action
 
     attr_accessor :alert

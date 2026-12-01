@@ -660,6 +660,26 @@ class ResourcesTest < Minitest::Test
     )
   end
 
+  def test_live_activities_stream_sends_app_url_and_dismiss_after_action
+    api = FakeLiveApi.new
+    resource = ActivitySmith::LiveActivities.new(api)
+    action = {
+      title: "Open Claude",
+      type: "open_url",
+      url: "claude://code",
+      dismiss_after_action: true
+    }
+
+    resource.stream("agent-review", { content_state: { title: "Review Ready", type: "alert" }, action: action })
+
+    request = api.calls.last[2]
+    sent_action = request.is_a?(Hash) ? request[:action] : request.action
+    sent_action = sent_action.to_hash if sent_action.respond_to?(:to_hash)
+    assert_equal "claude://code", sent_action[:url]
+    assert_equal true, sent_action[:dismiss_after_action]
+    assert OpenapiClient::LiveActivityAction.build_from_hash(action).dismiss_after_action
+  end
+
   def test_live_activities_stream_short_and_legacy_methods
     api = FakeLiveApi.new
     resource = ActivitySmith::LiveActivities.new(api)

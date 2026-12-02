@@ -20,6 +20,7 @@ module OpenapiClient
 
     attr_accessor :title
 
+    # Optional message body. Apple limits a notification to 4 KB, so a longer message is shortened on the device. Notification history keeps the full text.
     attr_accessor :message
 
     attr_accessor :subtitle
@@ -39,6 +40,7 @@ module OpenapiClient
     # Optional interactive actions shown when users expand the notification. Cannot be combined with `media`.
     attr_accessor :actions
 
+    # Optional custom JSON delivered with the notification. It counts toward Apple's 4 KB limit. Use `metadata` for details that only need to appear in the app.
     attr_accessor :payload
 
     attr_accessor :badge

@@ -36,6 +36,9 @@ module OpenapiClient
     # Optional sound for the start. Omit it to play the Live Activities sound picked on the device. Sounds bundled with the ActivitySmith app: `arrive`, `bell`, `bells`, `bitflip`, `bloom`, `callout`, `chime`, `coin`, `corrupt`, `crest`, `cue`, `ding`, `drop`, `ember`, `emblem`, `flourish`, `glimmer`, `glint`, `glitch`, `lantern`, `nightfall`, `nudge`, `pixel`, `pop`, `signal`, `streak`, `tally`, `wand`, `whoosh`, `zip`. Use `default` for the sound picked on the device, or `none` for no sound.
     attr_accessor :sound
 
+    # Optional order when several Live Activities run at once, from 0 to 100. iOS shows the Live Activity with the highest score in the Dynamic Island and first on the Lock Screen. It changes only the order, never delivery. Omit it to use the iOS default order. Later updates keep this score unless they send a new one.
+    attr_accessor :relevance_score
+
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
@@ -46,7 +49,8 @@ module OpenapiClient
         :'alert' => :'alert',
         :'target' => :'target',
         :'tags' => :'tags',
-        :'sound' => :'sound'
+        :'sound' => :'sound',
+        :'relevance_score' => :'relevance_score'
       }
     end
 
@@ -65,7 +69,8 @@ module OpenapiClient
         :'alert' => :'AlertPayload',
         :'target' => :'ChannelTarget',
         :'tags' => :'Array<String>',
-        :'sound' => :'String'
+        :'sound' => :'String',
+        :'relevance_score' => :'Float'
       }
     end
 
@@ -127,6 +132,10 @@ module OpenapiClient
       if attributes.key?(:'sound')
         self.sound = attributes[:'sound']
       end
+
+      if attributes.key?(:'relevance_score')
+        self.relevance_score = attributes[:'relevance_score']
+      end
     end
 
     # Show invalid properties with the reasons. Usually used together with valid?
@@ -150,6 +159,14 @@ module OpenapiClient
         invalid_properties.push('invalid value for "sound", the character length must be great than or equal to 1.')
       end
 
+      if !@relevance_score.nil? && @relevance_score > 100
+        invalid_properties.push('invalid value for "relevance_score", must be smaller than or equal to 100.')
+      end
+
+      if !@relevance_score.nil? && @relevance_score < 0
+        invalid_properties.push('invalid value for "relevance_score", must be greater than or equal to 0.')
+      end
+
       invalid_properties
     end
 
@@ -161,6 +178,8 @@ module OpenapiClient
       return false if @content_state.nil?
       return false if !@sound.nil? && @sound.to_s.length > 50
       return false if !@sound.nil? && @sound.to_s.length < 1
+      return false if !@relevance_score.nil? && @relevance_score > 100
+      return false if !@relevance_score.nil? && @relevance_score < 0
       true
     end
 
@@ -196,6 +215,24 @@ module OpenapiClient
       @sound = sound
     end
 
+    # Custom attribute writer method with validation
+    # @param [Object] relevance_score Value to be assigned
+    def relevance_score=(relevance_score)
+      if relevance_score.nil?
+        fail ArgumentError, 'relevance_score cannot be nil'
+      end
+
+      if relevance_score > 100
+        fail ArgumentError, 'invalid value for "relevance_score", must be smaller than or equal to 100.'
+      end
+
+      if relevance_score < 0
+        fail ArgumentError, 'invalid value for "relevance_score", must be greater than or equal to 0.'
+      end
+
+      @relevance_score = relevance_score
+    end
+
     # Checks equality by comparing each attribute.
     # @param [Object] Object to be compared
     def ==(o)
@@ -208,7 +245,8 @@ module OpenapiClient
           alert == o.alert &&
           target == o.target &&
           tags == o.tags &&
-          sound == o.sound
+          sound == o.sound &&
+          relevance_score == o.relevance_score
     end
 
     # @see the `==` method
@@ -220,7 +258,7 @@ module OpenapiClient
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [metadata, content_state, action, secondary_action, alert, target, tags, sound].hash
+      [metadata, content_state, action, secondary_action, alert, target, tags, sound, relevance_score].hash
     end
 
     # Builds the object from hash

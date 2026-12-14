@@ -65,7 +65,7 @@ module OpenapiClient
     # Optional. Overrides color for the current step. Only applies to type=segmented_progress.
     attr_accessor :step_color
 
-    # Optional. Colors for completed steps. When used with segmented_progress, the array length should match current_step.
+    # Optional. Colors for completed steps. With segmented_progress, send at least current_step colors and at most number_of_steps. Only the first current_step colors are shown.
     attr_accessor :step_colors
 
     # Optional. Minutes before the ended Live Activity is dismissed. Default 3. Set 0 for immediate dismissal. iOS will dismiss ended Live Activities after ~4 hours max.

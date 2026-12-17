@@ -17,7 +17,7 @@ module OpenapiClient
   class NoRecipientsError
     attr_accessor :error
 
-    # Machine-readable reason. no_paired_devices: the account has no active paired iOS devices; pair an iPhone with the ActivitySmith app. no_recipients_found: devices are paired, but none matched the targeted channels. Treat unknown values as a generic no-delivery error.
+    # Machine-readable reason. no_paired_devices: the account has no active paired iOS devices; pair an iPhone with the ActivitySmith app. no_recipients_found: devices are paired, but none matched the targeted channels. live_activity_token_missing: Live Activity requests only; a device is paired, but it can't start Live Activities until the ActivitySmith app is opened on it. scheduled_send_limit_reached: the request has `send_at` or `send_in_seconds`, but the account already has 500 scheduled sends waiting; cancel some or wait. Treat unknown values as a generic no-delivery error.
     attr_accessor :code
 
     attr_accessor :message

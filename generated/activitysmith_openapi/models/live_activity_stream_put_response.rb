@@ -18,6 +18,7 @@ module OpenapiClient
   class LiveActivityStreamPutResponse
     attr_accessor :success
 
+    # `paused` means the stream is paused: the update shows nothing, and resuming the stream shows the newest one.
     attr_accessor :operation
 
     attr_accessor :stream_key

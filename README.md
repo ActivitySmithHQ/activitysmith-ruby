@@ -815,6 +815,90 @@ Pass `0` to clear the badge.
 activitysmith.badge_count(0)
 ```
 
+## Scheduling
+
+Send a Push Notification or a Live Activity update later instead of right now. ActivitySmith stores the request and sends it at the time you pick, so your script can exit right after it schedules. See [Scheduling](https://activitysmith.com/docs/scheduling) for how scheduled sends work.
+
+### Schedule a Push Notification
+
+Add `send_in_seconds` to send it after a delay:
+
+```ruby
+scheduled = activitysmith.notifications.send(
+  {
+    title: "Standup in 5 minutes",
+    send_in_seconds: 300
+  }
+)
+
+puts scheduled.schedule_id
+```
+
+Nothing is sent yet. The result is the scheduled send. Keep its `schedule_id` to check on it or cancel it.
+
+To send at an exact time, pass `send_at` instead, as a `Time` or an ISO 8601 time with a time zone. Choose a time up to 30 days ahead. Send `send_at` or `send_in_seconds`, not both.
+
+```ruby
+activitysmith.notifications.send(
+  {
+    title: "Your trial ends tomorrow",
+    send_at: Time.utc(2027, 1, 5, 9, 0)
+  }
+)
+```
+
+### Schedule Live Activity Updates
+
+`stream` and `end_stream` take the same fields. This starts a 15-minute timer in one minute and ends it 16 minutes from now:
+
+```ruby
+activitysmith.live_activities.stream(
+  "standup-timer",
+  {
+    content_state: {
+      title: "Standup",
+      type: "timer",
+      duration_seconds: 900
+    },
+    send_in_seconds: 60
+  }
+)
+
+activitysmith.live_activities.end_stream(
+  "standup-timer",
+  { send_in_seconds: 960 }
+)
+```
+
+Updates to the same stream go out in order of their send times.
+
+### List and Cancel Scheduled Sends
+
+List what is still waiting:
+
+```ruby
+result = activitysmith.scheduled.list(status: "scheduled")
+
+result.scheduled.each do |send|
+  puts [send.schedule_id, send.kind, send.send_at].join(" ")
+end
+```
+
+Cancel a scheduled send before it goes out:
+
+```ruby
+activitysmith.scheduled.cancel("sch_4f2a9c1e7b3d5a8e6c0f1b2d")
+```
+
+After it goes out, `get` shows the result, such as the `notification_id` it created:
+
+```ruby
+send = activitysmith.scheduled.get("sch_4f2a9c1e7b3d5a8e6c0f1b2d")
+
+puts send.status
+puts send.result
+```
+
 ## Metadata
 
 Metadata adds extra information to Push Notification and Live Activity details in ActivitySmith. It does not appear in the notification or Live Activity on your device.

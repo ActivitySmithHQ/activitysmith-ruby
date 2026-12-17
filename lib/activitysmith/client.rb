@@ -2,7 +2,7 @@
 
 module ActivitySmith
   class Client
-    attr_reader :notifications, :live_activities, :metrics, :devices
+    attr_reader :notifications, :live_activities, :metrics, :devices, :scheduled
 
     def initialize(api_key:)
       raise ArgumentError, "ActivitySmith: api_key is required" if api_key.to_s.strip.empty?
@@ -20,6 +20,7 @@ module ActivitySmith
       @live_activities = LiveActivities.new(OpenapiClient::LiveActivitiesApi.new(api_client))
       @metrics = Metrics.new(OpenapiClient::MetricsApi.new(api_client))
       @devices = Devices.new(OpenapiClient::DevicesApi.new(api_client))
+      @scheduled = Scheduled.new(OpenapiClient::SchedulingApi.new(api_client))
       @app_icon_badges = OpenapiClient::AppIconBadgesApi.new(api_client)
     end
 
@@ -55,6 +56,7 @@ module ActivitySmith
         "OpenapiClient::LiveActivitiesApi",
         "OpenapiClient::MetricsApi",
         "OpenapiClient::DevicesApi",
+        "OpenapiClient::SchedulingApi",
         "OpenapiClient::AppIconBadgesApi"
       ].reject { |name| constant_defined?(name) }
 

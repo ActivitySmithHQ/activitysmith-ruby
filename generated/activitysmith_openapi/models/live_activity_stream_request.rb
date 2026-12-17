@@ -42,6 +42,12 @@ module OpenapiClient
     # Optional order when several Live Activities run at once, from 0 to 100. iOS shows the Live Activity with the highest score in the Dynamic Island and first on the Lock Screen. It changes only the order, never delivery. Omit it to keep the stream's current score; a stream without one uses the iOS default order. The score carries over when the stream starts a new Live Activity.
     attr_accessor :relevance_score
 
+    # Apply this update later, at this time: ISO 8601 with a time zone, such as `2027-01-05T09:00:00Z`, up to 30 days ahead. The response is then `202` with a `schedule_id`, and nothing happens until that time. Send `send_at` or `send_in_seconds`, not both.
+    attr_accessor :send_at
+
+    # Apply this update later, after this many seconds, up to 30 days. Use it when you do not know the current time. The response is then `202` with a `schedule_id`, and nothing happens until that time.
+    attr_accessor :send_in_seconds
+
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
@@ -54,7 +60,9 @@ module OpenapiClient
         :'target' => :'target',
         :'tags' => :'tags',
         :'sound' => :'sound',
-        :'relevance_score' => :'relevance_score'
+        :'relevance_score' => :'relevance_score',
+        :'send_at' => :'send_at',
+        :'send_in_seconds' => :'send_in_seconds'
       }
     end
 
@@ -75,7 +83,9 @@ module OpenapiClient
         :'target' => :'ChannelTarget',
         :'tags' => :'Array<String>',
         :'sound' => :'String',
-        :'relevance_score' => :'Float'
+        :'relevance_score' => :'Float',
+        :'send_at' => :'Time',
+        :'send_in_seconds' => :'Integer'
       }
     end
 
@@ -147,6 +157,14 @@ module OpenapiClient
       if attributes.key?(:'relevance_score')
         self.relevance_score = attributes[:'relevance_score']
       end
+
+      if attributes.key?(:'send_at')
+        self.send_at = attributes[:'send_at']
+      end
+
+      if attributes.key?(:'send_in_seconds')
+        self.send_in_seconds = attributes[:'send_in_seconds']
+      end
     end
 
     # Show invalid properties with the reasons. Usually used together with valid?
@@ -182,6 +200,14 @@ module OpenapiClient
         invalid_properties.push('invalid value for "relevance_score", must be greater than or equal to 0.')
       end
 
+      if !@send_in_seconds.nil? && @send_in_seconds > 2592000
+        invalid_properties.push('invalid value for "send_in_seconds", must be smaller than or equal to 2592000.')
+      end
+
+      if !@send_in_seconds.nil? && @send_in_seconds < 1
+        invalid_properties.push('invalid value for "send_in_seconds", must be greater than or equal to 1.')
+      end
+
       invalid_properties
     end
 
@@ -196,6 +222,8 @@ module OpenapiClient
       return false if !@sound.nil? && @sound.to_s.length < 1
       return false if !@relevance_score.nil? && @relevance_score > 100
       return false if !@relevance_score.nil? && @relevance_score < 0
+      return false if !@send_in_seconds.nil? && @send_in_seconds > 2592000
+      return false if !@send_in_seconds.nil? && @send_in_seconds < 1
       true
     end
 
@@ -263,6 +291,24 @@ module OpenapiClient
       @relevance_score = relevance_score
     end
 
+    # Custom attribute writer method with validation
+    # @param [Object] send_in_seconds Value to be assigned
+    def send_in_seconds=(send_in_seconds)
+      if send_in_seconds.nil?
+        fail ArgumentError, 'send_in_seconds cannot be nil'
+      end
+
+      if send_in_seconds > 2592000
+        fail ArgumentError, 'invalid value for "send_in_seconds", must be smaller than or equal to 2592000.'
+      end
+
+      if send_in_seconds < 1
+        fail ArgumentError, 'invalid value for "send_in_seconds", must be greater than or equal to 1.'
+      end
+
+      @send_in_seconds = send_in_seconds
+    end
+
     # Checks equality by comparing each attribute.
     # @param [Object] Object to be compared
     def ==(o)
@@ -277,7 +323,9 @@ module OpenapiClient
           target == o.target &&
           tags == o.tags &&
           sound == o.sound &&
-          relevance_score == o.relevance_score
+          relevance_score == o.relevance_score &&
+          send_at == o.send_at &&
+          send_in_seconds == o.send_in_seconds
     end
 
     # @see the `==` method
@@ -289,7 +337,7 @@ module OpenapiClient
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [metadata, content_state, action, secondary_action, alert, channels, target, tags, sound, relevance_score].hash
+      [metadata, content_state, action, secondary_action, alert, channels, target, tags, sound, relevance_score, send_at, send_in_seconds].hash
     end
 
     # Builds the object from hash

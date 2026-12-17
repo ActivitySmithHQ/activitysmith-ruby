@@ -34,6 +34,12 @@ module OpenapiClient
     # Optional sound for the end. Ends are silent unless you set one. iOS plays the sound only while the screen is on. Sounds bundled with the ActivitySmith app: `arrive`, `bell`, `bells`, `bitflip`, `bloom`, `callout`, `chime`, `coin`, `corrupt`, `crest`, `cue`, `ding`, `drop`, `ember`, `emblem`, `flourish`, `glimmer`, `glint`, `glitch`, `lantern`, `nightfall`, `nudge`, `pixel`, `pop`, `signal`, `streak`, `tally`, `wand`, `whoosh`, `zip`. Use `default` for the sound picked on the device, or `none` for no sound.
     attr_accessor :sound
 
+    # End the stream later, at this time: ISO 8601 with a time zone, such as `2027-01-05T09:00:00Z`, up to 30 days ahead. The response is then `202` with a `schedule_id`, and nothing happens until that time. Send `send_at` or `send_in_seconds`, not both.
+    attr_accessor :send_at
+
+    # End the stream later, after this many seconds, up to 30 days. Use it when you do not know the current time. The response is then `202` with a `schedule_id`, and nothing happens until that time.
+    attr_accessor :send_in_seconds
+
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
@@ -43,7 +49,9 @@ module OpenapiClient
         :'action' => :'action',
         :'secondary_action' => :'secondary_action',
         :'alert' => :'alert',
-        :'sound' => :'sound'
+        :'sound' => :'sound',
+        :'send_at' => :'send_at',
+        :'send_in_seconds' => :'send_in_seconds'
       }
     end
 
@@ -61,7 +69,9 @@ module OpenapiClient
         :'action' => :'LiveActivityAction',
         :'secondary_action' => :'LiveActivityAction',
         :'alert' => :'AlertPayload',
-        :'sound' => :'String'
+        :'sound' => :'String',
+        :'send_at' => :'Time',
+        :'send_in_seconds' => :'Integer'
       }
     end
 
@@ -117,6 +127,14 @@ module OpenapiClient
       if attributes.key?(:'sound')
         self.sound = attributes[:'sound']
       end
+
+      if attributes.key?(:'send_at')
+        self.send_at = attributes[:'send_at']
+      end
+
+      if attributes.key?(:'send_in_seconds')
+        self.send_in_seconds = attributes[:'send_in_seconds']
+      end
     end
 
     # Show invalid properties with the reasons. Usually used together with valid?
@@ -136,6 +154,14 @@ module OpenapiClient
         invalid_properties.push('invalid value for "sound", the character length must be great than or equal to 1.')
       end
 
+      if !@send_in_seconds.nil? && @send_in_seconds > 2592000
+        invalid_properties.push('invalid value for "send_in_seconds", must be smaller than or equal to 2592000.')
+      end
+
+      if !@send_in_seconds.nil? && @send_in_seconds < 1
+        invalid_properties.push('invalid value for "send_in_seconds", must be greater than or equal to 1.')
+      end
+
       invalid_properties
     end
 
@@ -146,6 +172,8 @@ module OpenapiClient
       return false if !@metadata.nil? && @metadata.length > 50
       return false if !@sound.nil? && @sound.to_s.length > 50
       return false if !@sound.nil? && @sound.to_s.length < 1
+      return false if !@send_in_seconds.nil? && @send_in_seconds > 2592000
+      return false if !@send_in_seconds.nil? && @send_in_seconds < 1
       true
     end
 
@@ -181,6 +209,24 @@ module OpenapiClient
       @sound = sound
     end
 
+    # Custom attribute writer method with validation
+    # @param [Object] send_in_seconds Value to be assigned
+    def send_in_seconds=(send_in_seconds)
+      if send_in_seconds.nil?
+        fail ArgumentError, 'send_in_seconds cannot be nil'
+      end
+
+      if send_in_seconds > 2592000
+        fail ArgumentError, 'invalid value for "send_in_seconds", must be smaller than or equal to 2592000.'
+      end
+
+      if send_in_seconds < 1
+        fail ArgumentError, 'invalid value for "send_in_seconds", must be greater than or equal to 1.'
+      end
+
+      @send_in_seconds = send_in_seconds
+    end
+
     # Checks equality by comparing each attribute.
     # @param [Object] Object to be compared
     def ==(o)
@@ -192,7 +238,9 @@ module OpenapiClient
           action == o.action &&
           secondary_action == o.secondary_action &&
           alert == o.alert &&
-          sound == o.sound
+          sound == o.sound &&
+          send_at == o.send_at &&
+          send_in_seconds == o.send_in_seconds
     end
 
     # @see the `==` method
@@ -204,7 +252,7 @@ module OpenapiClient
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [metadata, tags, content_state, action, secondary_action, alert, sound].hash
+      [metadata, tags, content_state, action, secondary_action, alert, sound, send_at, send_in_seconds].hash
     end
 
     # Builds the object from hash

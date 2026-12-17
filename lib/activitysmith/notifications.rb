@@ -6,11 +6,19 @@ module ActivitySmith
       @api = api
     end
 
+    # Sends a Push Notification. With send_at (a String or a Time) or send_in_seconds it is scheduled
+    # instead: nothing is sent yet, and the result is the scheduled send with its schedule_id.
     def send(request = nil, opts = {}, tags: nil, **request_fields)
-      normalized = normalize_channels_target(with_tags(combine_request(request, request_fields), tags))
+      normalized = ScheduleTiming.normalize(
+        normalize_channels_target(with_tags(combine_request(request, request_fields), tags))
+      )
       assert_valid_media_actions!(normalized)
       assert_valid_interruption_level!(normalized)
-      @api.send_push_notification(normalized, opts)
+      return @api.send_push_notification(normalized, opts) unless ScheduleTiming.scheduled?(normalized)
+
+      ScheduleTiming.call("PushNotificationResponse", opts) do |call_opts|
+        @api.send_push_notification_with_http_info(normalized, call_opts)
+      end
     end
 
     # Backward-compatible alias.

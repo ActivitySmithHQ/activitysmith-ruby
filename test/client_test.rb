@@ -53,6 +53,14 @@ module OpenapiClient
     end
   end
 
+  class SchedulingApi
+    attr_reader :api_client
+
+    def initialize(api_client)
+      @api_client = api_client
+    end
+  end
+
   class AppIconBadgesApi
     attr_reader :api_client, :calls
 
@@ -92,6 +100,10 @@ class ClientTest < Minitest::Test
     assert_respond_to client.metrics, :update
     refute_nil client.devices
     assert_respond_to client.devices, :list
+    refute_nil client.scheduled
+    assert_respond_to client.scheduled, :list
+    assert_respond_to client.scheduled, :get
+    assert_respond_to client.scheduled, :cancel
     assert_respond_to client.notifications, :dismiss
     assert_respond_to client, :badge_count
 

@@ -56,8 +56,10 @@ module ActivitySmith
       @api.end_live_activity(normalize_live_activity_request(with_tags(combine_request(request, request_fields), tags)), opts)
     end
 
+    # Starts or updates the Live Activity for this stream. With send_at (a String or a Time) or
+    # send_in_seconds the update is scheduled instead: the result is the scheduled send with its schedule_id.
     def stream(stream_key, request = nil, opts = {}, tags: nil, **request_fields)
-      @api.reconcile_live_activity_stream(
+      put_stream(
         stream_key,
         normalize_live_activity_request(
           normalize_channels_target(with_tags(combine_request(request, request_fields), tags))
@@ -66,10 +68,13 @@ module ActivitySmith
       )
     end
 
+    # Ends the Live Activity for this stream. With send_at (a String or a Time) or send_in_seconds
+    # the end is scheduled instead: the result is the scheduled send with its schedule_id.
     def end_stream(stream_key, request = nil, opts = {}, tags: nil, **request_fields)
-      @api.end_live_activity_stream(
+      delete_stream(
         stream_key,
-        { live_activity_stream_delete_request: normalize_live_activity_request(with_tags(combine_request(request, request_fields), tags)) }.merge(opts)
+        normalize_live_activity_request(with_tags(combine_request(request, request_fields), tags)),
+        opts
       )
     end
 
@@ -90,7 +95,7 @@ module ActivitySmith
     end
 
     def reconcile_live_activity_stream(stream_key, live_activity_stream_request, opts = {}, tags: nil)
-      @api.reconcile_live_activity_stream(
+      put_stream(
         stream_key,
         normalize_live_activity_request(normalize_channels_target(with_tags(live_activity_stream_request, tags))),
         opts
@@ -98,12 +103,7 @@ module ActivitySmith
     end
 
     def end_live_activity_stream(stream_key, live_activity_stream_delete_request = nil, opts = {})
-      @api.end_live_activity_stream(
-        stream_key,
-        {
-          live_activity_stream_delete_request: normalize_live_activity_request(live_activity_stream_delete_request)
-        }.merge(opts)
-      )
+      delete_stream(stream_key, normalize_live_activity_request(live_activity_stream_delete_request), opts)
     end
 
     def method_missing(name, *args, &block)
@@ -117,6 +117,25 @@ module ActivitySmith
     end
 
     private
+
+    def put_stream(stream_key, request, opts)
+      request = ScheduleTiming.normalize(request)
+      return @api.reconcile_live_activity_stream(stream_key, request, opts) unless ScheduleTiming.scheduled?(request)
+
+      ScheduleTiming.call("LiveActivityStreamPutResponse", opts) do |call_opts|
+        @api.reconcile_live_activity_stream_with_http_info(stream_key, request, call_opts)
+      end
+    end
+
+    def delete_stream(stream_key, request, opts)
+      request = ScheduleTiming.normalize(request)
+      stream_opts = { live_activity_stream_delete_request: request }.merge(opts)
+      return @api.end_live_activity_stream(stream_key, stream_opts) unless ScheduleTiming.scheduled?(request)
+
+      ScheduleTiming.call("LiveActivityStreamDeleteResponse", stream_opts) do |call_opts|
+        @api.end_live_activity_stream_with_http_info(stream_key, call_opts)
+      end
+    end
 
     def combine_request(request, request_fields)
       return request if request_fields.empty?

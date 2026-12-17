@@ -53,6 +53,12 @@ module OpenapiClient
     # Optional tags to organize and filter notification history.
     attr_accessor :tags
 
+    # Send the Push Notification at this time instead of now, up to 30 days ahead. Use ISO 8601 with a time zone, such as `2027-01-05T09:00:00Z`. The response is then `202` with a `schedule_id`. Send `send_at` or `send_in_seconds`, not both.
+    attr_accessor :send_at
+
+    # Send the Push Notification after this many seconds instead of now, up to 30 days. It counts from when ActivitySmith gets the request, so your own clock does not matter. The response is then `202` with a `schedule_id`.
+    attr_accessor :send_in_seconds
+
     class EnumAttributeValidator
       attr_reader :datatype
       attr_reader :allowable_values
@@ -91,7 +97,9 @@ module OpenapiClient
         :'badge' => :'badge',
         :'sound' => :'sound',
         :'target' => :'target',
-        :'tags' => :'tags'
+        :'tags' => :'tags',
+        :'send_at' => :'send_at',
+        :'send_in_seconds' => :'send_in_seconds'
       }
     end
 
@@ -116,7 +124,9 @@ module OpenapiClient
         :'badge' => :'Integer',
         :'sound' => :'String',
         :'target' => :'ChannelTarget',
-        :'tags' => :'Array<String>'
+        :'tags' => :'Array<String>',
+        :'send_at' => :'Time',
+        :'send_in_seconds' => :'Integer'
       }
     end
 
@@ -204,6 +214,14 @@ module OpenapiClient
           self.tags = value
         end
       end
+
+      if attributes.key?(:'send_at')
+        self.send_at = attributes[:'send_at']
+      end
+
+      if attributes.key?(:'send_in_seconds')
+        self.send_in_seconds = attributes[:'send_in_seconds']
+      end
     end
 
     # Show invalid properties with the reasons. Usually used together with valid?
@@ -250,6 +268,14 @@ module OpenapiClient
         invalid_properties.push('invalid value for "sound", the character length must be great than or equal to 1.')
       end
 
+      if !@send_in_seconds.nil? && @send_in_seconds > 2592000
+        invalid_properties.push('invalid value for "send_in_seconds", must be smaller than or equal to 2592000.')
+      end
+
+      if !@send_in_seconds.nil? && @send_in_seconds < 1
+        invalid_properties.push('invalid value for "send_in_seconds", must be greater than or equal to 1.')
+      end
+
       invalid_properties
     end
 
@@ -266,6 +292,8 @@ module OpenapiClient
       return false if !@actions.nil? && @actions.length > 4
       return false if !@sound.nil? && @sound.to_s.length > 50
       return false if !@sound.nil? && @sound.to_s.length < 1
+      return false if !@send_in_seconds.nil? && @send_in_seconds > 2592000
+      return false if !@send_in_seconds.nil? && @send_in_seconds < 1
       true
     end
 
@@ -364,6 +392,24 @@ module OpenapiClient
       @sound = sound
     end
 
+    # Custom attribute writer method with validation
+    # @param [Object] send_in_seconds Value to be assigned
+    def send_in_seconds=(send_in_seconds)
+      if send_in_seconds.nil?
+        fail ArgumentError, 'send_in_seconds cannot be nil'
+      end
+
+      if send_in_seconds > 2592000
+        fail ArgumentError, 'invalid value for "send_in_seconds", must be smaller than or equal to 2592000.'
+      end
+
+      if send_in_seconds < 1
+        fail ArgumentError, 'invalid value for "send_in_seconds", must be greater than or equal to 1.'
+      end
+
+      @send_in_seconds = send_in_seconds
+    end
+
     # Checks equality by comparing each attribute.
     # @param [Object] Object to be compared
     def ==(o)
@@ -382,7 +428,9 @@ module OpenapiClient
           badge == o.badge &&
           sound == o.sound &&
           target == o.target &&
-          tags == o.tags
+          tags == o.tags &&
+          send_at == o.send_at &&
+          send_in_seconds == o.send_in_seconds
     end
 
     # @see the `==` method
@@ -394,7 +442,7 @@ module OpenapiClient
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [metadata, title, message, subtitle, icon, interruption_level, media, redirection, actions, payload, badge, sound, target, tags].hash
+      [metadata, title, message, subtitle, icon, interruption_level, media, redirection, actions, payload, badge, sound, target, tags, send_at, send_in_seconds].hash
     end
 
     # Builds the object from hash

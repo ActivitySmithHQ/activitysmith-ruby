@@ -14,14 +14,19 @@ require 'date'
 require 'time'
 
 module OpenapiClient
+  # Who gets the delivery. Send channels, or on a Push Notification send, users. Omit target to reach every device the API key allows.
   class ChannelTarget
     # Channel slugs. When omitted, API key scope determines recipients.
     attr_accessor :channels
 
+    # Emails of team members on the account. Only their devices get the Push Notification. Supported only by POST /push-notification; every other request returns 400. Cannot be combined with channels. An email that belongs to no team member returns 400 with invalid_users. A channel-scoped API key reaches a named team member only on devices in its assigned channels.
+    attr_accessor :users
+
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
-        :'channels' => :'channels'
+        :'channels' => :'channels',
+        :'users' => :'users'
       }
     end
 
@@ -33,7 +38,8 @@ module OpenapiClient
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'channels' => :'Array<String>'
+        :'channels' => :'Array<String>',
+        :'users' => :'Array<String>'
       }
     end
 
@@ -62,8 +68,12 @@ module OpenapiClient
         if (value = attributes[:'channels']).is_a?(Array)
           self.channels = value
         end
-      else
-        self.channels = nil
+      end
+
+      if attributes.key?(:'users')
+        if (value = attributes[:'users']).is_a?(Array)
+          self.users = value
+        end
       end
     end
 
@@ -72,12 +82,16 @@ module OpenapiClient
     def list_invalid_properties
       warn '[DEPRECATED] the `list_invalid_properties` method is obsolete'
       invalid_properties = Array.new
-      if @channels.nil?
-        invalid_properties.push('invalid value for "channels", channels cannot be nil.')
+      if !@channels.nil? && @channels.length < 1
+        invalid_properties.push('invalid value for "channels", number of items must be greater than or equal to 1.')
       end
 
-      if @channels.length < 1
-        invalid_properties.push('invalid value for "channels", number of items must be greater than or equal to 1.')
+      if !@users.nil? && @users.length > 100
+        invalid_properties.push('invalid value for "users", number of items must be less than or equal to 100.')
+      end
+
+      if !@users.nil? && @users.length < 1
+        invalid_properties.push('invalid value for "users", number of items must be greater than or equal to 1.')
       end
 
       invalid_properties
@@ -87,8 +101,9 @@ module OpenapiClient
     # @return true if the model is valid
     def valid?
       warn '[DEPRECATED] the `valid?` method is obsolete'
-      return false if @channels.nil?
-      return false if @channels.length < 1
+      return false if !@channels.nil? && @channels.length < 1
+      return false if !@users.nil? && @users.length > 100
+      return false if !@users.nil? && @users.length < 1
       true
     end
 
@@ -106,12 +121,31 @@ module OpenapiClient
       @channels = channels
     end
 
+    # Custom attribute writer method with validation
+    # @param [Object] users Value to be assigned
+    def users=(users)
+      if users.nil?
+        fail ArgumentError, 'users cannot be nil'
+      end
+
+      if users.length > 100
+        fail ArgumentError, 'invalid value for "users", number of items must be less than or equal to 100.'
+      end
+
+      if users.length < 1
+        fail ArgumentError, 'invalid value for "users", number of items must be greater than or equal to 1.'
+      end
+
+      @users = users
+    end
+
     # Checks equality by comparing each attribute.
     # @param [Object] Object to be compared
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
-          channels == o.channels
+          channels == o.channels &&
+          users == o.users
     end
 
     # @see the `==` method
@@ -123,7 +157,7 @@ module OpenapiClient
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [channels].hash
+      [channels, users].hash
     end
 
     # Builds the object from hash

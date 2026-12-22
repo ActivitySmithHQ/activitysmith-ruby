@@ -242,6 +242,55 @@ class ScheduledSendsTest < Minitest::Test
     assert_equal 1, result.meta.next_offset
   end
 
+  def test_send_to_team_members_now_and_scheduled
+    users = ['alex@example.com', 'sam@example.com']
+    calls = {
+      now: ->(n) { n.send(title: 'Deploy finished', users: users) },
+      explicit_target: ->(n) { n.send(title: 'Deploy finished', target: { users: users }) },
+      model: lambda { |n|
+        n.send(OpenapiClient::PushNotificationRequest.new(title: 'Deploy finished', target: OpenapiClient::ChannelTarget.new(users: users)))
+      },
+      send_at: ->(n) { n.send(title: 'Deploy finished', users: users, send_at: SEND_AT) },
+      send_in_seconds: ->(n) { n.send(title: 'Deploy finished', users: users, send_in_seconds: 300) }
+    }
+    calls.each do |name, call|
+      captured = []
+      result = call.call(mocked_client(captured).notifications)
+
+      assert_equal 1, captured.length, name
+      assert_equal 'https://activitysmith.com/api/push-notification', captured.first[:url]
+      body = captured.first[:body]
+      assert_equal({ 'users' => users }, body['target'], name)
+      refute body.key?('users'), name
+      if name.to_s.start_with?('send_')
+        assert_scheduled_send(result, 'push_notification')
+      else
+        assert_instance_of OpenapiClient::PushNotificationResponse, result, name
+      end
+    end
+  end
+
+  def test_users_with_channels_raise_before_any_request
+    captured = []
+    notifications = mocked_client(captured).notifications
+    error = assert_raises(ArgumentError) do
+      notifications.send(
+        OpenapiClient::PushNotificationRequest.new(
+          title: 'x',
+          target: OpenapiClient::ChannelTarget.new(users: ['alex@example.com'], channels: ['ops']),
+          send_at: SEND_AT
+        )
+      )
+    end
+    assert_equal 'ActivitySmith: send either channels or users, not both', error.message
+
+    error = assert_raises(ArgumentError) do
+      notifications.send(title: 'x', users: [], send_at: SEND_AT)
+    end
+    assert_equal 'ActivitySmith: users must contain at least one email', error.message
+    assert_empty captured
+  end
+
   def test_get_and_cancel_and_aliases
     captured = []
     scheduled = mocked_client(captured).scheduled

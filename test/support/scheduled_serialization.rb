@@ -283,6 +283,11 @@ class ScheduledSendsTest < Minitest::Test
       )
     end
     assert_equal 'ActivitySmith: send either channels or users, not both', error.message
+
+    error = assert_raises(ArgumentError) do
+      notifications.send(title: 'x', users: [], send_at: SEND_AT)
+    end
+    assert_equal 'ActivitySmith: users must contain at least one email', error.message
     assert_empty captured
   end
 

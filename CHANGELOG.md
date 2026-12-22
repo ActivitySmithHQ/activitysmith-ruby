@@ -1,6 +1,6 @@
 ## 1.20.0
 
-Adds team member targeting. Pass `users` with team member emails to `notifications.send` to send a Push Notification only to those people, right away or scheduled. It cannot be combined with `channels`. With a channel-scoped API key, a team member gets it only on devices in the key's channels.
+Adds team member targeting. Pass `users` with team member emails to `notifications.send` to send a Push Notification only to those people, right away or scheduled. An empty `users` list raises an error instead of reaching the whole account. It cannot be combined with `channels`. With a channel-scoped API key, a team member gets it only on devices in the key's channels.
 
 ## 1.19.0
 

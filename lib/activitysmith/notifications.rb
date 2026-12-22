@@ -94,7 +94,7 @@ module ActivitySmith
     end
 
     # Turns a top-level users list (team member emails) into target.users.
-    # An explicit target wins, and an empty list is dropped, like channels.
+    # An explicit target wins. assert_single_audience! has already refused an empty list.
     def normalize_users_target(request)
       return request unless request.is_a?(Hash)
       return request unless request.key?(:users) || request.key?("users")
@@ -121,6 +121,12 @@ module ActivitySmith
 
     def assert_single_audience!(request)
       target = request_value(request, :target)
+      # An empty users list would otherwise reach the whole account, so it is never dropped.
+      [request_value(request, :users), request_value(target, :users)].each do |users|
+        next if users.nil? || !normalize_list(users).empty?
+
+        raise ArgumentError, "ActivitySmith: users must contain at least one email"
+      end
       has_channels = !normalize_list(request_value(request, :channels)).empty? ||
                      !normalize_list(request_value(target, :channels)).empty?
       has_users = !normalize_list(request_value(request, :users)).empty? ||

@@ -237,15 +237,35 @@ class ResourcesTest < Minitest::Test
     )
   end
 
-  def test_notifications_drop_empty_users_like_empty_channels
+  def test_notifications_reject_empty_users
     api = FakePushApi.new
     resource = ActivitySmith::Notifications.new(api)
 
-    resource.send({ title: "Build Failed", users: [] })
-    resource.send({ title: "Build Failed", users: " , " })
-    resource.send({ title: "Build Failed", users: nil })
+    [
+      -> { resource.send({ title: "Build Failed", users: [] }) },
+      -> { resource.send(title: "Build Failed", users: []) },
+      -> { resource.send({ "title" => "Build Failed", "users" => [] }) },
+      -> { resource.send({ title: "Build Failed", users: " , " }) },
+      -> { resource.send({ title: "Build Failed", users: [" "] }) },
+      -> { resource.send({ title: "Build Failed", target: { users: [] } }) },
+      -> { resource.send({ "title" => "Build Failed", "target" => { "users" => [] } }) },
+      -> { resource.send({ title: "Build Failed", users: [], send_in_seconds: 60 }) },
+      -> { resource.send_push_notification({ title: "Build Failed", users: [] }) }
+    ].each do |call|
+      error = assert_raises(ArgumentError, &call)
+      assert_equal "ActivitySmith: users must contain at least one email", error.message
+    end
+    assert_empty api.calls
+  end
 
-    assert_equal([[:send_push_notification, { title: "Build Failed" }, {}]] * 3, api.calls)
+  def test_notifications_treat_nil_users_as_absent_and_keep_dropping_empty_channels
+    api = FakePushApi.new
+    resource = ActivitySmith::Notifications.new(api)
+
+    resource.send({ title: "Build Failed", users: nil })
+    resource.send({ title: "Build Failed", channels: [] })
+
+    assert_equal([[:send_push_notification, { title: "Build Failed" }, {}]] * 2, api.calls)
   end
 
   def test_notifications_reject_users_with_channels

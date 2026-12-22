@@ -8,10 +8,11 @@ module ActivitySmith
 
     # Sends a Push Notification. With send_at (a String or a Time) or send_in_seconds it is scheduled
     # instead: nothing is sent yet, and the result is the scheduled send with its schedule_id.
+    # Pass channels (channel slugs) or users (team member emails) to limit who gets it, not both.
     def send(request = nil, opts = {}, tags: nil, **request_fields)
-      normalized = ScheduleTiming.normalize(
-        normalize_channels_target(with_tags(combine_request(request, request_fields), tags))
-      )
+      combined = with_tags(combine_request(request, request_fields), tags)
+      assert_single_audience!(combined)
+      normalized = ScheduleTiming.normalize(normalize_users_target(normalize_channels_target(combined)))
       assert_valid_media_actions!(normalized)
       assert_valid_interruption_level!(normalized)
       return @api.send_push_notification(normalized, opts) unless ScheduleTiming.scheduled?(normalized)
@@ -89,14 +90,44 @@ module ActivitySmith
     end
 
     def normalize_channels(channels)
-      case channels
+      normalize_list(channels)
+    end
+
+    # Turns a top-level users list (team member emails) into target.users.
+    # An explicit target wins, and an empty list is dropped, like channels.
+    def normalize_users_target(request)
+      return request unless request.is_a?(Hash)
+      return request unless request.key?(:users) || request.key?("users")
+
+      hash = request.dup
+      users = hash.key?(:users) ? hash.delete(:users) : hash.delete("users")
+      return hash if hash.key?(:target) || hash.key?("target")
+
+      normalized_users = normalize_list(users)
+      hash[:target] = { users: normalized_users } unless normalized_users.empty?
+      hash
+    end
+
+    def normalize_list(values)
+      case values
       when String
-        channels.split(",").map(&:strip).reject(&:empty?)
+        values.split(",").map(&:strip).reject(&:empty?)
       when Array
-        channels.map { |channel| channel.is_a?(String) ? channel.strip : nil }.compact.reject(&:empty?)
+        values.map { |value| value.is_a?(String) ? value.strip : nil }.compact.reject(&:empty?)
       else
         []
       end
+    end
+
+    def assert_single_audience!(request)
+      target = request_value(request, :target)
+      has_channels = !normalize_list(request_value(request, :channels)).empty? ||
+                     !normalize_list(request_value(target, :channels)).empty?
+      has_users = !normalize_list(request_value(request, :users)).empty? ||
+                  !normalize_list(request_value(target, :users)).empty?
+      return unless has_channels && has_users
+
+      raise ArgumentError, "ActivitySmith: send either channels or users, not both"
     end
 
     def assert_valid_media_actions!(request)

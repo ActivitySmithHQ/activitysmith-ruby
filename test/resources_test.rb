@@ -200,6 +200,74 @@ class ResourcesTest < Minitest::Test
     )
   end
 
+  def test_notifications_map_users_to_target
+    api = FakePushApi.new
+    resource = ActivitySmith::Notifications.new(api)
+
+    resource.send({ title: "Build Failed", users: %w[alex@example.com sam@example.com] })
+    resource.send(title: "Build Failed", users: %w[alex@example.com sam@example.com])
+    resource.send({ "title" => "Build Failed", "users" => [" alex@example.com ", "sam@example.com"] })
+    resource.send_push_notification({ title: "Build Failed", users: "alex@example.com, sam@example.com" })
+
+    target = { users: %w[alex@example.com sam@example.com] }
+    assert_equal(
+      [
+        [:send_push_notification, { title: "Build Failed", target: target }, {}],
+        [:send_push_notification, { title: "Build Failed", target: target }, {}],
+        [:send_push_notification, { "title" => "Build Failed", target: target }, {}],
+        [:send_push_notification, { title: "Build Failed", target: target }, {}]
+      ],
+      api.calls
+    )
+  end
+
+  def test_notifications_pass_explicit_target_users_through
+    api = FakePushApi.new
+    resource = ActivitySmith::Notifications.new(api)
+
+    resource.send({ title: "Build Failed", target: { users: ["alex@example.com"] } })
+    resource.send({ "title" => "Build Failed", "target" => { "users" => ["alex@example.com"] } })
+
+    assert_equal(
+      [
+        [:send_push_notification, { title: "Build Failed", target: { users: ["alex@example.com"] } }, {}],
+        [:send_push_notification, { "title" => "Build Failed", "target" => { "users" => ["alex@example.com"] } }, {}]
+      ],
+      api.calls
+    )
+  end
+
+  def test_notifications_drop_empty_users_like_empty_channels
+    api = FakePushApi.new
+    resource = ActivitySmith::Notifications.new(api)
+
+    resource.send({ title: "Build Failed", users: [] })
+    resource.send({ title: "Build Failed", users: " , " })
+    resource.send({ title: "Build Failed", users: nil })
+
+    assert_equal([[:send_push_notification, { title: "Build Failed" }, {}]] * 3, api.calls)
+  end
+
+  def test_notifications_reject_users_with_channels
+    api = FakePushApi.new
+    resource = ActivitySmith::Notifications.new(api)
+
+    [
+      -> { resource.send({ title: "x", users: ["alex@example.com"], channels: ["ops"] }) },
+      -> { resource.send(title: "x", users: "alex@example.com", channels: "ops") },
+      -> { resource.send({ "title" => "x", "users" => ["alex@example.com"], "channels" => ["ops"] }) },
+      -> { resource.send({ title: "x", target: { users: ["alex@example.com"], channels: ["ops"] } }) },
+      -> { resource.send({ "title" => "x", "target" => { "users" => ["alex@example.com"], "channels" => ["ops"] } }) },
+      -> { resource.send({ title: "x", users: ["alex@example.com"], target: { channels: ["ops"] } }) },
+      -> { resource.send({ title: "x", channels: ["ops"], target: { users: ["alex@example.com"] } }) },
+      -> { resource.send_push_notification({ title: "x", users: ["alex@example.com"], channels: ["ops"], send_in_seconds: 60 }) }
+    ].each do |call|
+      error = assert_raises(ArgumentError, &call)
+      assert_equal "ActivitySmith: send either channels or users, not both", error.message
+    end
+    assert_empty api.calls
+  end
+
   def test_notifications_add_tags
     api = FakePushApi.new
     resource = ActivitySmith::Notifications.new(api)
